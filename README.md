@@ -1,3 +1,32 @@
+# RLY prototype
+
+Private source repository for the RLY interactive prototype. Phase 4 remains open; Phase 5 has not started.
+
+## Run locally
+
+Requires Python 3; no package installation or build step is needed.
+
+```sh
+python3 -m http.server 4173 --bind 127.0.0.1 --directory dist
+```
+
+Open http://127.0.0.1:4173. On macOS you can also run `./start.command`.
+
+## Run checks
+
+Requires Node.js. The six test files currently contain 146 passing assertions.
+
+```sh
+node --check dist/app.js
+for test in checks/*.test.cjs; do node "$test" || exit 1; done
+```
+
+The `dist/` folder contains the full app. `checks/` contains regression checks and fictional legacy fixtures. New app installs start empty. Tasks and time records stay in each browser; Google Calendar is not connected. Settings include dark mode and deleted-task recovery. This source snapshot also includes optional pause reasons, which are newer than the last confirmed hosted release.
+
+The existing hosted prototype remains at https://rly-prototype-6acbdd.sobandetomiwa.chatgpt.site. GitHub upload does not redeploy it. Hosting-specific configuration and credentials are excluded from this repository.
+
+---
+
 # RLY — Phase 4 prototype
 
 Current revision: 13 November 2026. Phase 4 remains open; Phase 5 has not started. The site is public to anyone with the link and Google Calendar is not connected or modified.
