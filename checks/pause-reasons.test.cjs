@@ -1,0 +1,24 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+let code=fs.readFileSync(__dirname+'/../dist/app.js','utf8');const a=code.indexOf('(async()=>{try{db='),b=code.indexOf('\n\nfunction reviewCard',a);code=code.slice(0,a)+code.slice(b);
+let now=Date.parse('2026-11-18T10:00:00Z'),fields={};class Clock extends Date{static now(){return now}};
+class Form{get(k){return fields[k]??null}}
+const nodes=new Map(),get=k=>{if(!nodes.has(k))nodes.set(k,{innerHTML:'',textContent:'',style:{},dataset:{},open:false,showModal(){this.open=true},close(){this.open=false},setAttribute(){}});return nodes.get(k)};
+const c=vm.createContext({Date:Clock,FormData:Form,document:{querySelector:get},window:{addEventListener(){},scrollTo(){}},location:{hash:''},navigator:{onLine:true},setTimeout(){},setInterval(){}});vm.runInContext(code,c);const run=s=>vm.runInContext(s,c);let count=0;const check=v=>{assert.ok(v);count++};
+(async()=>{
+run('state=seed();save=async()=>{};render=()=>{};state.tasks=[{id:"a",title:"finance market",minutes:120,minimum:15,deadline:null,originalDeadline:null,history:[]}];state.records=[{taskId:"a",title:"finance market",date:todayKey(),actual:120,planned:120,interruption:32.75,outcome:"completed",timeUse:"useful",conflicts:[],pauses:[{start:0,end:1965000}]}];progressDay=todayKey()');
+check(run('reasonTotals(state.records).unspecified===1965000'));check(run('actual("a")===120'));check(run('valid(state)'));
+run('editPause(0,0)');check(get('#modal').innerHTML.includes('32 min 45 s'));check(get('#modal').innerHTML.includes('YouTube'));check(get('#modal').innerHTML.includes('Split between activities'));
+fields={'reason-0':'bathroom','note-0':'Personal break','minutes-0':'20','seconds-0':'0'};run('changePauseRows()');
+fields={'reason-0':'bathroom','note-0':'Personal break','minutes-0':'20','seconds-0':'0','reason-1':'youtube','note-1':'Video','minutes-1':'12','seconds-1':'45'};
+await run('savePauseReasons({preventDefault(){}})');check(run('state.records[0].pauses[0].labels.length===2'));check(run('reasonTotals(state.records).bathroom===1200000'));check(run('reasonTotals(state.records).youtube===765000'));check(run('actual("a")===120&&state.records[0].interruption===32.75'));check(run('valid(JSON.parse(JSON.stringify(state)))'));
+run('renderProgress()');check(get('#app').innerHTML.includes('Bathroom'));check(get('#app').innerHTML.includes('Digital distraction'));run('recordDetail(0)');check(get('#modal').innerHTML.includes('Personal break'));check(get('#modal').innerHTML.includes('Label or edit'));
+const before=run('JSON.stringify(state.records)');run('editPause(0,0)');fields={'reason-0':'rest','note-0':'','minutes-0':'5','seconds-0':'0','reason-1':'youtube','note-1':'','minutes-1':'0','seconds-1':'0'};await run('savePauseReasons({preventDefault(){}})');check(get('#pause-error').textContent.includes('equal the full pause'));check(run('JSON.stringify(state.records)')===before);
+run('state.records[0].pauses[0].labels[0].reason="fake"');check(run('!valid(state)'));run('state.records[0].pauses[0].labels[0].reason="bathroom"');check(run('valid(state)'));
+run('delete state.records[0].pauses;delete state.records[0].pauseRemainderLabels;editPause(0,-1)');fields={'reason-0':'bathroom','note-0':'','minutes-0':'32','seconds-0':'45'};await run('savePauseReasons({preventDefault(){}})');check(run('state.records[0].pauseRemainderLabels[0].reason==="bathroom"'));check(run('reasonTotals(state.records).bathroom===1965000'));check(run('valid(state)'));
+let csv='';c.capture=x=>csv=x;run('download=(name,text)=>capture(text);exportCSV()');check(csv.includes('pauseReasons'));check(csv.includes('bathroom'));
+// Resume first, then label. Time spent filling in the prompt is active work.
+run('state.records=[]');await run('beginSession("a",540,true)');now+=60000;await run('toggleFocus()');now+=120000;await run('toggleFocus()');check(run('state.session.running&&state.session.pauses.length===1'));check(run('pauseDraft.live'));now+=30000;check(run('elapsed(state.session)===90000'));check(run('state.session.pauses[0].end-state.session.pauses[0].start===120000'));
+fields={'reason-0':'social','note-0':'','minutes-0':'2','seconds-0':'0'};run('save=async()=>{throw Error("full")}');await run('savePauseReasons({preventDefault(){}})');check(run('state.session.pauses[0].labels===undefined'));check(get('#pause-error').textContent.includes('Could not save'));
+run('save=async()=>{}');await run('savePauseReasons({preventDefault(){}})');await run('finish("partial")');await run('classifySession("useful")');check(run('reasonTotals(state.records).social===120000'));check(run('state.records[0].actual===1.5'));check(run('valid(state)'));
+console.log(`${count} pause reason, split, legacy, persistence and timer assertions passed`);
+})().catch(e=>{console.error(e);process.exitCode=1});

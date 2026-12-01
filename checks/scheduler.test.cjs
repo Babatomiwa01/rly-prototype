@@ -1,0 +1,21 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const code=fs.readFileSync(__dirname+'/../dist/app.js','utf8');
+const scheduler=code.slice(code.indexOf('function buildProposal('),code.indexOf('function plan()'));
+const context=vm.createContext({});vm.runInContext(scheduler,context);const plan=context.buildProposal;
+const t=(id,minutes=60,extra={})=>({id,minutes,deadline:1020,split:false,minimum:15,...extra});
+let checks=0;const check=(condition)=>{assert.ok(condition);checks++};
+let p=plan([t('a'),t('b',30)],[{start:600,end:630,classification:'protected'}],[]);
+check(p.blocks[0].start===540&&p.blocks[0].end===600);check(p.blocks[1].start===630);
+check(JSON.stringify(p)===JSON.stringify(plan([t('a'),t('b',30)],[{start:600,end:630,classification:'protected'}],[])));
+p=plan([t('a',90,{deadline:660})],[{start:570,end:630,classification:'protected'}],[]);check(p.blocks.length===0&&p.missing.length===1);
+p=plan([t('a',60,{split:true,deadline:660})],[{start:570,end:630,classification:'protected'}],[]);check(p.blocks.length===2&&p.blocks.every(b=>b.end-b.start>=15));
+p=plan([t('a',40,{split:true,deadline:660})],[{start:570,end:630,classification:'protected'}],[]);check(p.blocks.length===2&&p.blocks[0].end-p.blocks[0].start===25);
+p=plan([t('b',30),t('a',30)],[],[]);check(p.blocks[0].taskId==='b'&&p.blocks[1].taskId==='a');
+p=plan([t('a')],[],[{taskId:'a',actual:10.1,outcome:'partial'}]);check(p.blocks[0].end===590);
+p=plan([t('a')],[],[{taskId:'a',actual:60,outcome:'partial'}]);check(p.missing.length===1);
+p=plan([t('a')],[],[{taskId:'a',actual:5,outcome:'completed'}]);check(p.blocks.length===0&&p.missing.length===0);
+for(const classification of ['protected','unallocated','needs-review']){p=plan([t('a',30)],[{start:540,end:600,classification}],[]);check(p.blocks[0].start===600)}
+p=plan([t('a',30)],[{start:540,end:600,classification:'task-ready',assignedTaskId:'a'}],[]);check(p.blocks[0].start===540);
+p=plan([t('a',30)],[{start:540,end:600,classification:'task-ready',assignedTaskId:'b'}],[]);check(p.blocks[0].start===600);
+p=plan([t('a',30)],[{start:540,end:600,classification:'task-ready',assignedTaskId:'a'},{start:540,end:570,classification:'protected'}],[]);check(p.blocks[0].start===570);
+console.log(`${checks} scheduling assertions passed`);
